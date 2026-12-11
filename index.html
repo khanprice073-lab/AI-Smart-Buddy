@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Buddy - Learning & Quiz</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #0ea5e9;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --success: #16a34a;
+            --error: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .buddy-face {
+            width: 70px;
+            height: 70px;
+            background: #0f172a;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            border: 3px solid #38bdf8;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.6);
+        }
+
+        .eye {
+            width: 14px;
+            height: 20px;
+            background: #38bdf8;
+            border-radius: 50%;
+            animation: blink 4s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            96%,
+            100% {
+                transform: scaleY(1);
+            }
+
+            98% {
+                transform: scaleY(0.1);
+            }
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: white;
+            padding: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            background: #e2e8f0;
+            color: var(--text);
+            transition: 0.3s;
+        }
+
+        nav button.active,
+        nav button:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Container */
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        .section {
+            display: none;
+            background: var(--card);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.4s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 8px;
+        }
+
+        /* Buttons & Inputs */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-speak {
+            background: var(--secondary);
+            padding: 6px 12px;
+            font-size: 0.9rem;
+        }
+
+        .btn-mic {
+            background: #e11d48;
+        }
+
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 12px;
+        }
+
+        /* Hindi to English Cards */
+        .phrase-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .phrase-card {
+            border: 1px solid #e2e8f0;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hindi-text {
+            font-weight: bold;
+            font-size: 1.05rem;
+            color: #0f172a;
+        }
+
+        .eng-text {
+            color: var(--primary);
+            font-weight: 600;
+            margin: 6px 0 12px;
+        }
+
+        /* AI Tutor Chat */
+        .chat-box {
+            height: 320px;
+            overflow-y: auto;
+            border: 1px solid #cbd5e1;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f1f5f9;
+            margin-bottom: 15px;
+        }
+
+        .msg {
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            max-width: 85%;
+        }
+
+        .msg.user {
+            background: var(--primary);
+            color: white;
+            margin-left: auto;
+        }
+
+        .msg.bot {
+            background: white;
+            border: 1px solid #cbd5e1;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Quiz Section */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .question-box {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            background: #eff6ff;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid var(--primary);
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        .option-btn {
+            text-align: left;
+            padding: 12px 15px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary);
+            background: #f8fafc;
+        }
+
+        .option-btn.correct {
+            background: #dcfce7;
+            border-color: var(--success);
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .option-btn.wrong {
+            background: #fee2e2;
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .feedback-box {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            display: none;
+        }
+
+        /* Voice Roadmap */
+        .roadmap-step {
+            border-left: 4px solid var(--secondary);
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f0f9ff;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .roadmap-step h3 {
+            color: #0369a1;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="buddy-face">
+            <div class="eye"></div>
+            <div class="eye"></div>
+        </div>
+        <h1>AI Smart Buddy 🤖</h1>
+        <p>Aapka Personal Hindi-English Learning, Study Tutor & Quiz Companion</p>
+    </header>
+
+    <nav>
+        <button class="active" onclick="showTab('h2e', this)">🗣️ Hindi to English</button>
+        <button onclick="showTab('tutor', this)">🎓 AI Study Tutor</button>
+        <button onclick="showTab('quiz', this)">📝 Online Quiz (105 Qs)</button>
+        <button onclick="showTab('roadmap', this)">🗺️ Voice Roadmap</button>
+    </nav>
+
+    <div class="container">
+
+        <!-- 1. HINDI TO ENGLISH LEARNING -->
+        <div id="h2e" class="section active">
+            <h2>🗣️ Hindi to English Learning (Bol Kar Seekhein)</h2>
+            <input type="text" id="searchPhrase"
+                placeholder="Hindi ya English sentence search karein (e.g., paani, school, help)..."
+                onkeyup="filterPhrases()">
+            <div class="phrase-grid" id="phraseContainer"></div>
+        </div>
+
+        <!-- 2. AI STUDY TUTOR -->
+        <div id="tutor" class="section">
+            <h2>🎓 AI Study Tutor (Aapka Smart Teacher)</h2>
+            <p style="margin-bottom: 10px; font-size: 0.9rem; color: #475569;">Koi bhi topic likhein ya Mic dabakar
+                poochein (e.g., <i>Photosynthesis kya hai, Tense samjhao, Computer kya hai, Python basics</i>)</p>
+            <div class="chat-box" id="chatBox">
+                <div class="msg bot">Namaste! Main aapka <b>AI Smart Buddy</b> hoon. Aaj aap kaunsa topic samajhna
+                    chahti hain?</div>
+            </div>
+            <div class="input-group">
+                <input type="text" id="tutorInput" placeholder="Apna sawaal yahan likhein..."
+                    onkeypress="if(event.key==='Enter') askTutor()">
+                <button class="btn btn-mic" onclick="startVoiceInput('tutorInput', askTutor)"
+                    title="Bol kar poochein">🎤</button>
+                <button class="btn" onclick="askTutor()">Poochhein</button>
+            </div>
+        </div>
+
+        <!-- 3. ONLINE QUIZ (105 QUESTIONS + RETRY ON WRONG) -->
+        <div id="quiz" class="section">
+            <h2>📝 Interactive Online Quiz (105 Questions)</h2>
+            <div class="quiz-header">
+                <div>
+                    <label><b>Question Number Chunein (1 - 105):</b></label>
+                    <select id="qSelector" onchange="jumpToQuestion()"
+                        style="width: auto; display: inline-block; padding: 6px;"></select>
+                </div>
+                <div>
+                    <span
+                        style="background: #dcfce7; color: #16a34a; padding: 6px 12px; border-radius: 20px; font-weight: bold;">Score:
+                        <span id="score">0</span></span>
+                </div>
+            </div>
+
+            <div class="question-box" id="questionText">Loading...</div>
+            <div class="options-grid" id="optionsContainer"></div>
+            <div class="feedback-box" id="feedbackBox"></div>
+
+            <div style="margin-top: 20px; display: flex; justify-content: space-between;">
+                <button class="btn" style="background: #64748b;" onclick="prevQuestion()">⬅️ Pichhla Sawaal</button>
+                <button class="btn btn-speak" onclick="speakCurrentQuestion()">🔊 Sawaal Sunein</button>
+                <button class="btn" onclick="nextQuestion()">Agla Sawaal ➡️</button>
+            </div>
+        </div>
+
+        <!-- 4. VOICE ROADMAP -->
+        <div id="roadmap" class="section">
+            <h2>🗺️ English & AI Learning Voice Roadmap</h2>
+            <p style="margin-bottom: 15px;">Har step ke saamne <b>"🔊 Suno"</b> button dabayein, AI Smart Buddy aapko
+                poora roadmap bol kar samjhayega.</p>
+            <button class="btn" style="margin-bottom: 15px;" onclick="speakFullRoadmap()">▶️ Poora Roadmap Ek Saath
+                Sunein</button>
+            <div id="roadmapContainer"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // ================= TEXT TO SPEECH (VOICE) =================
+        function speak(text, lang = 'en-IN') {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            utterance.rate = 0.95;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // ================= SPEECH TO TEXT (MIC) =================
+        function startVoiceInput(inputId, callback) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Aapke browser mein Voice Input support nahi hai. Chrome browser use karein.");
+                return;
+            }
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'hi-IN';
+            recognition.start();
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById(inputId).value = transcript;
+                if (callback) callback();
+            };
+        }
+
+        // ================= NAVIGATION =================
+        function showTab(tabId, btn) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // ================= 1. HINDI TO ENGLISH DATA =================
+        const phrases = [
+            { hi: "Aap kaise hain?", en: "How are you?" },
+            { hi: "Main bilkul theek hoon, dhanyavaad.", en: "I am completely fine, thank you." },
+            { hi: "Aapka naam kya hai?", en: "What is your name?" },
+            { hi: "Mujhe angrezi seekhni hai.", en: "I want to learn English." },
+            { hi: "Kripya meri madad karein.", en: "Please help me." },
+            { hi: "Yeh kitne ka hai?", en: "How much does this cost?" },
+            { hi: "Mujhe samajh nahi aaya.", en: "I did not understand." },
+            { hi: "Kya aap ise dohra sakte hain?", en: "Can you repeat that?" },
+            { hi: "Abhi kya samay hua hai?", en: "What time is it right now?" },
+            { hi: "Mujhe bhookh lagi hai.", en: "I am feeling hungry." },
+            { hi: "Ek glass paani dijiye.", en: "Please give me a glass of water." },
+            { hi: "Main school ja rahi hoon.", en: "I am going to school." },
+            { hi: "Aaj mausam bahut achha hai.", en: "The weather is very pleasant today." },
+            { hi: "Koi baat nahi.", en: "No problem at all." },
+            { hi: "Apna khayal rakhna.", en: "Take care of yourself." },
+            { hi: "Kal milte hain.", en: "See you tomorrow." },
+            { hi: "Mujhe apne project par garv hai.", en: "I am proud of my project." },
+            { hi: "Koshish karne walon ki haar nahi hoti.", en: "Those who try never lose." },
+            { hi: "Kya main andar aa sakti hoon?", en: "May I come in?" },
+            { hi: "Mujhe thoda samay chahiye.", en: "I need some time." },
+            { hi: "Bahut bahut shukriya.", en: "Thank you so much." },
+            { hi: "Aap kahan rehte hain?", en: "Where do you live?" },
+            { hi: "Main Bharat se hoon.", en: "I am from India." },
+            { hi: "Chalo padhai shuru karte hain.", en: "Let's start studying." }
+        ];
+
+        function renderPhrases(list) {
+            const container = document.getElementById('phraseContainer');
+            container.innerHTML = list.map(p => `
+        <div class="phrase-card">
+            <div>
+                <div class="hindi-text">🇮🇳 ${p.hi}</div>
+                <div class="eng-text">🇬🇧 ${p.en}</div>
+            </div>
+            <button class="btn btn-speak" onclick="speak('${p.en.replace(/'/g, "\\'")}', 'en-US')">🔊 English Suno</button>
+        </div>
+    `).join('');
+        }
+
+        function filterPhrases() {
+            const q = document.getElementById('searchPhrase').value.toLowerCase();
+            const filtered = phrases.filter(p => p.hi.toLowerCase().includes(q) || p.en.toLowerCase().includes(q));
+            renderPhrases(filtered);
+        }
+        renderPhrases(phrases);
+
+        // ================= 2. AI STUDY TUTOR =================
+        const tutorKnowledge = {
+            "tense": "Tense ka matlab 'Kaal' (Samay) hota hai. Yeh 3 prakar ke hote hain: 1. Present Tense (Vartaman - jo chal raha hai), 2. Past Tense (Bhootkal - jo beet gaya), 3. Future Tense (Bhavishya - jo aane wala hai). Example: I eat (Main khata hoon), I ate (Maine khaya), I will eat (Main khaunga).",
+            "photosynthesis": "Photosynthesis woh prakriya hai jisse hare paudhe (plants) suraj ki roshni (sunlight), paani (water), aur carbon dioxide ki madad se apna bhojan banate hain aur oxygen chhodte hain.",
+            "computer": "Computer ek electronic machine hai jo user se data (Input) leta hai, use process karta hai, aur humein sahi result (Output) deta hai. Iske main parts CPU, Monitor, Keyboard aur Mouse hain.",
+            "python": "Python ek bahut hi aasan aur popular programming language hai. Iska upyog Artificial Intelligence, Website banane aur Data Science mein hota hai.",
+            "ai": "AI yaani Artificial Intelligence ka matlab hai machine ko insaan ki tarah sochne, samajhne aur seekhne ke kabil banana—jaise aapka yeh AI Smart Buddy!",
+            "noun": "Noun (Sangya) kisi vyakti, vastu, sthan ya bhav ke naam ko kehte hain. Jaise: Ram, Delhi, Book, Happiness."
+        };
+
+        function askTutor() {
+            const input = document.getElementById('tutorInput');
+            const query = input.value.trim();
+            if (!query) return;
+
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML += `<div class="msg user">${query}</div>`;
+            input.value = '';
+
+            let reply = "";
+            const lowerQ = query.toLowerCase();
+            let found = false;
+
+            for (let key in tutorKnowledge) {
+                if (lowerQ.includes(key)) {
+                    reply = tutorKnowledge[key];
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                reply = `"${query}" ek bahut achha topic hai! Ise samajhne ke liye pehle iske basic definition ko yaad karein, phir 2 real-life examples dekhein. Aap mujhse Tense, Noun, Computer, Photosynthesis, Python ya AI ke baare mein detail mein pooch sakti hain!`;
+            }
+
+            setTimeout(() => {
+                chatBox.innerHTML += `<div class="msg bot">🤖 ${reply} <br><button class="btn btn-speak" style="margin-top:6px;" onclick="speak('${reply.replace(/'/g, "\\'")}', 'hi-IN')">🔊 Jawaab Sunein</button></div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+                speak(reply, 'hi-IN');
+            }, 400);
+        }
+
+        // ================= 3. ONLINE QUIZ (105 QUESTIONS + RETRY LOGIC) =================
+        const baseQuestions = [
+            { q: "'Main paani peeta hoon' ka sahi English translation kya hai?", opts: ["I drink water", "I drinking water", "I drank water", "I am water"], ans: 0, hint: "Simple Present Tense mein 'I' ke saath verb ki 1st form lagti hai." },
+            { q: "'Book' ka plural (bahuvachan) kya hota hai?", opts: ["Bookes", "Books", "Booking", "Bookies"], ans: 1, hint: "Sirf 's' lagane se plural ban jayega." },
+            { q: "Computer ka dimag (Brain) kise kaha jata hai?", opts: ["Monitor", "Mouse", "CPU", "Keyboard"], ans: 2, hint: "Central Processing Unit ko computer ka brain kehte hain." },
+            { q: "Surya (Sun) kis disha se ugta hai?", opts: ["West", "North", "South", "East"], ans: 3, hint: "Poorab disha ko English mein East kehte hain." },
+            { q: "'She ___ going to market.' Sahi helping verb chunein.", opts: ["is", "are", "am", "were"], ans: 0, hint: "'She' singular (ekvachan) hai, isliye 'is' lagega." },
+            { q: "Bharat ki rajdhani (Capital) kya hai?", opts: ["Mumbai", "New Delhi", "Kolkata", "Patna"], ans: 1, hint: "Yeh Bharat ke uttar mein sthit hai." },
+            { q: "'Happy' ka opposite (vilom) shabd kya hai?", opts: ["Glad", "Joy", "Sad", "Smile"], ans: 2, hint: "Khush ka ulta Dukhi hota hai." },
+            { q: "Paudhe kaunsi gas chhodte hain jo hum saans mein lete hain?", opts: ["Carbon Dioxide", "Nitrogen", "Hydrogen", "Oxygen"], ans: 3, hint: "O2 gas jeevan ke liye zaroori hai." },
+            { q: "1 ghante mein kitne minute hote hain?", opts: ["60", "100", "30", "24"], ans: 0, hint: "Ek ghadi ka poora chakkar 60 minute ka hota hai." },
+            { q: "'Woh kal aayega' ka sahi translation kya hai?", opts: ["He came tomorrow", "He will come tomorrow", "He comes tomorrow", "He is come"], ans: 1, hint: "Future tense mein 'will' ka use hota hai." },
+            { q: "AI ka full form kya hai?", opts: ["Auto Internet", "All Information", "Artificial Intelligence", "Active Input"], ans: 2, hint: "Kritrim Buddhimatta ko English mein kya kehte hain?" },
+            { q: "Indradhanush (Rainbow) mein kitne rang hote hain?", opts: ["5", "6", "8", "7"], ans: 3, hint: "VIBGYOR mein 7 akshar hote hain." },
+            { q: "'Honest' ka Hindi arth kya hai?", opts: ["Imaandar", "Chalak", "Mehanti", "Aalsi"], ans: 0, hint: "Jo kabhi jhooth nahi bolta aur chori nahi karta." },
+            { q: "Hmare saurmandal (Solar System) ka sabse bada grah kaunsa hai?", opts: ["Earth", "Jupiter", "Mars", "Venus"], ans: 1, hint: "Brihaspati grah ko English mein Jupiter kehte hain." },
+            { q: "'They ___ playing cricket.' Sahi shabd chunein.", opts: ["is", "am", "are", "was"], ans: 2, hint: "'They' plural hai, isliye 'are' aayega." }
+        ];
+
+        // Generating 105 Questions (15 Core + 90 Dynamic Vocabulary, Grammar & Math Questions)
+        const quizQuestions = [...baseQuestions];
+
+        const vocabPairs = [
+            ["Teacher", "Shikshak"], ["Student", "Vidyarthi"], ["Knowledge", "Gyaan"], ["Success", "Safalta"],
+            ["Hardwork", "Mehnat"], ["Morning", "Subah"], ["Night", "Raat"], ["Friend", "Dost"],
+            ["Family", "Parivaar"], ["Country", "Desh"], ["River", "Nadi"], ["Mountain", "Pahad"],
+            ["Tree", "Ped"], ["Flower", "Phool"], ["Fruit", "Phal"], ["Milk", "Doodh"],
+            ["Bread", "Roti"], ["House", "Ghar"], ["Door", "Darwaza"], ["Window", "Khidki"],
+            ["Sky", "Aasmaan"], ["Star", "Taara"], ["Moon", "Chaand"], ["Earth", "Prithvi"],
+            ["Fire", "Aag"], ["Wind", "Hawa"], ["Rain", "Baarish"], ["Cloud", "Baadal"],
+            ["Time", "Samay"], ["Money", "Paisa"], ["Health", "Swasthya"], ["Peace", "Shaanti"],
+            ["Truth", "Sach"], ["Brave", "Bahadur"], ["Clever", "Chatur"], ["Kind", "Dayalu"],
+            ["Clean", "Saaf"], ["Beautiful", "Sundar"], ["Fast", "Tez"], ["Slow", "Dheema"],
+            ["Big", "Bada"], ["Small", "Chhota"], ["Hot", "Garam"], ["Cold", "Thanda"],
+            ["New", "Naya"], ["Old", "Purana"], ["Day", "Din"], ["Year", "Saal"],
+            ["Mother", "Maa"], ["Father", "Pita"], ["Brother", "Bhai"], ["Sister", "Behen"],
+            ["Eye", "Aankh"], ["Hand", "Haath"], ["Heart", "Dil"], ["Brain", "Dimaag"],
+            ["Bird", "Pakshi"], ["Fish", "Machhli"], ["Lion", "Sher"], ["Elephant", "Haathi"]
+        ];
+
+        // Add 60 Vocabulary Questions
+        vocabPairs.forEach((pair, idx) => {
+            const wrong1 = vocabPairs[(idx + 5) % vocabPairs.length][1];
+            const wrong2 = vocabPairs[(idx + 12) % vocabPairs.length][1];
+            const wrong3 = vocabPairs[(idx + 20) % vocabPairs.length][1];
+            const opts = [pair[1], wrong1, wrong2, wrong3].sort(() => Math.random() - 0.5);
+            quizQuestions.push({
+                q: `English shabd '${pair[0]}' ka sahi Hindi arth kya hai?`,
+                opts: opts,
+                ans: opts.indexOf(pair[1]),
+                hint: `'${pair[0]}' ka pehla akshar Hindi mein '${pair[1][0]}' se shuru hota hai.`
+            });
+        });
+
+        // Add 30 Smart Math & Grammar Questions to reach 105 total
+        for (let i = 1; i <= 30; i++) {
+            let a = i * 4;
+            let b = i * 3;
+            let correct = a + b;
+            let opts = [correct.toString(), (correct + 5).toString(), (correct - 3).toString(), (correct + 10).toString()].sort(() => Math.random() - 0.5);
+            quizQuestions.push({
+                q: `Smart Math Challenge #${i}: ${a} + ${b} kitna hota hai?`,
+                opts: opts,
+                ans: opts.indexOf(correct.toString()),
+                hint: `${a} mein ${b} jodne par ikai (last digit) ${(a + b) % 10} aayega.`
+            });
+        }
+
+        let currentQ = 0;
+        let score = 0;
+        let solvedQuestions = new Set();
+
+        // Populate Dropdown
+        const qSelector = document.getElementById('qSelector');
+        quizQuestions.forEach((_, idx) => {
+            const opt = document.createElement('option');
+            opt.value = idx;
+            opt.text = `Q.${idx + 1}`;
+            qSelector.appendChild(opt);
+        });
+
+        function loadQuestion() {
+            const qObj = quizQuestions[currentQ];
+            qSelector.value = currentQ;
+            document.getElementById('questionText').innerText = `Q.${currentQ + 1} / ${quizQuestions.length}: ${qObj.q}`;
+
+            const feedback = document.getElementById('feedbackBox');
+            feedback.style.display = 'none';
+            feedback.innerHTML = '';
+
+            const optsContainer = document.getElementById('optionsContainer');
+            optsContainer.innerHTML = '';
+
+            qObj.opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = `${String.fromCharCode(65 + index)}. ${optText}`;
+                btn.onclick = () => checkAnswer(index, btn);
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            const qObj = quizQuestions[currentQ];
+            const feedback = document.getElementById('feedbackBox');
+            feedback.style.display = 'block';
+
+            if (selectedIndex === qObj.ans) {
+                btnElement.classList.add('correct');
+                feedback.style.background = '#dcfce7';
+                feedback.style.color = '#16a34a';
+                feedback.innerHTML = `✅ Shabash! Bilkul Sahi Jawaab!`;
+                speak("Shabash! Bilkul sahi jawaab!", "hi-IN");
+
+                // Disable all buttons once answered correctly
+                document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+                if (!solvedQuestions.has(currentQ)) {
+                    solvedQuestions.add(currentQ);
+                    score++;
+                    document.getElementById('score').innerText = score;
+                }
+            } else {
+                // Galat hone par sudharne ka mauka (Do NOT disable other buttons!)
+                btnElement.classList.add('wrong');
+                btnElement.disabled = true; // Sirf galat wala button band hoga
+                feedback.style.background = '#fee2e2';
+                feedback.style.color = '#dc2626';
+                feedback.innerHTML = `❌ Yeh jawaab galat hai! <b>Dobara koshish karein (Sahi option chunein).</b><br>💡 <i>Hint: ${qObj.hint}</i>`;
+                speak("Yeh jawaab galat hai. Hint dekhein aur dobara koshish karein.", "hi-IN");
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQ < quizQuestions.length - 1) {
+                currentQ++;
+                loadQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQ > 0) {
+                currentQ--;
+                loadQuestion();
+            }
+        }
+
+        function jumpToQuestion() {
+            currentQ = parseInt(qSelector.value);
+            loadQuestion();
+        }
+
+        function speakCurrentQuestion() {
+            speak(quizQuestions[currentQ].q, 'hi-IN');
+        }
+
+        loadQuestion();
+
+        // ================= 4. VOICE ROADMAP =================
+        const roadmapSteps = [
+            {
+                title: "Step 1: Daily 15 New Words & Sentences (Rozana Abhyas)",
+                desc: "Har din kam se kam 15 naye English shabd aur unke Hindi matlab seekhein. Unhe bolne ki practice karein."
+            },
+            {
+                title: "Step 2: Basic Grammar & Tenses (Niyam Samjhein)",
+                desc: "Present, Past aur Future Tense ke basic rules samjhein taaki aap khud se sahi vakya bana sakein."
+            },
+            {
+                title: "Step 3: Listening & Speaking (Sunna aur Bolna)",
+                desc: "AI Smart Buddy ke saath roz 10 minute English mein baat karein aur apni awaaz sun kar pronunciation sudharein."
+            },
+            {
+                title: "Step 4: Daily Quiz Challenge (Khud Ko Parakhein)",
+                desc: "Is app ke 105 questions wale quiz ko roz solve karein. Galat hone par hint lekar seekhein."
+            },
+            {
+                title: "Step 5: AI & Coding Skills (Future Ready Banein)",
+                desc: "English ke saath-saath AI tools aur basic coding seekh kar apne smart projects banayein."
+            }
+        ];
+
+        const roadmapContainer = document.getElementById('roadmapContainer');
+        roadmapContainer.innerHTML = roadmapSteps.map(step => `
+      <div class="roadmap-step">
+        <h3>${step.title}</h3>
+        <p>${step.desc}</p>
+        <button class="btn btn-speak" style="margin-top: 8px;" onclick="speak('${step.title}. ${step.desc}', 'hi-IN')">🔊 Suno</button>
+    </div>
+`).join('');
+
+        function speakFullRoadmap() {
+            const fullText = roadmapSteps.map(s => `${s.title}. ${s.desc}`).join(" ... ");
+            speak(fullText, 'hi-IN');
+        }
+    </script>
+
+</body>
+
+</html>
